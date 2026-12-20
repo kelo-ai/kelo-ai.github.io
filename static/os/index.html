@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>huzafaOS</title>
+<style>
+:root{
+  --bg1:#0b1020;--bg2:#1b1035;--win:#0f1524;--bar:#1a2236;--line:#2a3550;
+  --text:#e6e9f2;--muted:#8b93a7;--teal:#2dd4bf;--amber:#fbbf24;--pink:#f472b6;--violet:#a78bfa;--green:#4ade80;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,Ubuntu,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg1);color:var(--text);font:17px/1.5 var(--sans);user-select:none}
+a{color:var(--teal)}
+#desktop{position:absolute;inset:0 0 64px 0;
+  background:radial-gradient(circle at 78% 18%,rgba(167,139,250,.28),transparent 55%),
+             radial-gradient(circle at 15% 90%,rgba(45,212,191,.16),transparent 50%),
+             linear-gradient(135deg,var(--bg1),var(--bg2));}
+#desktop::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.07) 1px,transparent 1px);background-size:26px 26px}
+#brand{position:absolute;right:48px;bottom:36px;text-align:right;font-family:var(--mono);opacity:.5;pointer-events:none}
+#brand b{display:block;font-size:56px;letter-spacing:-2px;color:var(--teal)}
+#brand span{font-size:16px;color:var(--muted)}
+
+/* desktop icons */
+#icons{position:absolute;top:18px;left:20px;display:grid;grid-template-rows:repeat(7,auto);grid-auto-flow:column;gap:6px 12px}
+.icon{width:112px;padding:10px 4px;border-radius:10px;text-align:center;cursor:pointer;border:1px solid transparent}
+.icon:hover{background:rgba(255,255,255,.06)}
+.icon.sel{background:rgba(45,212,191,.14);border-color:rgba(45,212,191,.45)}
+.icon svg{width:52px;height:52px;display:block;margin:0 auto 6px}
+.icon span{font:600 14px var(--mono);text-shadow:0 1px 2px #000}
+
+/* windows */
+.win{position:absolute;background:var(--win);border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 50px rgba(0,0,0,.55);display:flex;flex-direction:column;min-width:320px;min-height:200px;overflow:hidden;animation:pop .16s ease-out}
+@keyframes pop{from{transform:scale(.96);opacity:0}}
+.win.focus{border-color:#3b4a6e}
+.win.max{left:0!important;top:0!important;width:100%!important;height:100%!important;border-radius:0}
+.win.min{display:none}
+.tb{height:42px;flex:none;display:flex;align-items:center;gap:10px;padding:0 12px;background:var(--bar);border-bottom:1px solid var(--line);cursor:grab}
+.tb:active{cursor:grabbing}
+.dots{display:flex;gap:8px}
+.dots i{width:14px;height:14px;border-radius:50%;cursor:pointer;display:block}
+.dots i:nth-child(1){background:#ff5f57}.dots i:nth-child(2){background:#febc2e}.dots i:nth-child(3){background:#28c840}
+.dots i:hover{filter:brightness(1.25)}
+.tb .t{font:700 15px var(--mono);flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb .t::before{content:"▍";color:var(--c,var(--teal))}
+.body{flex:1;overflow:auto;padding:22px 26px;user-select:text}
+.body::-webkit-scrollbar{width:10px}.body::-webkit-scrollbar-thumb{background:var(--line);border-radius:5px}
+h1{font:800 34px var(--sans);margin:0 0 4px;letter-spacing:-.5px}
+h2{font:700 15px var(--mono);color:var(--c,var(--teal));text-transform:uppercase;letter-spacing:1px;margin:22px 0 10px}
+h3{font-size:18px;margin:0}
+p{margin:0 0 12px;color:#c8cee0}
+.muted{color:var(--muted)}
+.mono{font-family:var(--mono)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:13px var(--mono);padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.row{display:flex;gap:18px;align-items:center}
+.avatar{width:96px;height:96px;flex:none;border-radius:20px;display:grid;place-items:center;font:800 36px var(--mono);color:var(--bg1);background:linear-gradient(135deg,var(--teal),var(--violet))}
+.card{border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:12px;background:rgba(255,255,255,.02)}
+.when{font:13px var(--mono);color:var(--muted);float:right}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:9px;border:1px solid var(--line);background:var(--bar);color:var(--text);font:600 15px var(--mono);text-decoration:none;cursor:pointer}
+.btn:hover{border-color:var(--teal)}
+
+/* projects */
+.split{display:flex;height:100%;margin:-22px -26px}
+.list{width:300px;flex:none;border-right:1px solid var(--line);overflow:auto;padding:10px}
+.list div{padding:10px 12px;border-radius:8px;cursor:pointer;font-size:15px}
+.list div small{display:block;color:var(--muted);font:12px var(--mono)}
+.list div:hover{background:rgba(255,255,255,.05)}
+.list div.on{background:rgba(251,191,36,.12);box-shadow:inset 3px 0 var(--amber)}
+.detail{flex:1;overflow:auto;padding:24px 28px}
+
+/* skills */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px 26px}
+.grid2 h2{margin-top:14px}
+
+/* terminal */
+.term{background:#070b16;font:15px/1.6 var(--mono);padding:16px 18px;height:100%;margin:-22px -26px;overflow:auto;cursor:text}
+.term .p{color:var(--teal)}.term .ok{color:var(--green)}.term .warn{color:var(--amber)}.term .err{color:#ff7b72}
+.term input{background:none;border:0;outline:0;color:var(--text);font:inherit;width:70%;caret-color:var(--teal)}
+.term pre{margin:0;white-space:pre-wrap;font:inherit}
+
+/* taskbar */
+#taskbar{position:absolute;left:0;right:0;bottom:0;height:64px;background:rgba(7,11,22,.92);border-top:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:0 10px}
+#start{height:46px;padding:0 18px;border-radius:10px;border:0;background:var(--teal);color:var(--bg1);font:800 16px var(--mono);cursor:pointer}
+#start.on{filter:brightness(1.15)}
+#tasks{display:flex;gap:6px;flex:1;overflow:hidden}
+.task{height:44px;padding:0 14px;border-radius:8px;background:var(--bar);border:1px solid transparent;color:var(--text);font:14px var(--mono);cursor:pointer;display:flex;align-items:center;gap:8px;position:relative;max-width:200px;white-space:nowrap}
+.task::after{content:"";position:absolute;left:50%;bottom:3px;width:18px;height:3px;margin-left:-9px;border-radius:2px;background:var(--c,var(--teal))}
+.task.focus{border-color:var(--line);background:#222c45}
+.task svg{width:20px;height:20px;flex:none}
+#tray{font:14px var(--mono);color:var(--muted);text-align:right;padding:0 10px;line-height:1.3}
+#tray b{color:var(--text);font-size:16px}
+
+/* start menu */
+#menu{position:absolute;left:10px;bottom:72px;width:340px;background:var(--win);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.6);overflow:hidden;display:none}
+#menu.on{display:block;animation:pop .14s ease-out}
+#menu header{padding:18px;background:linear-gradient(135deg,rgba(45,212,191,.25),rgba(167,139,250,.25));display:flex;gap:12px;align-items:center}
+#menu header .avatar{width:52px;height:52px;font-size:20px;border-radius:12px}
+#menu .it{display:flex;gap:12px;align-items:center;padding:10px 18px;cursor:pointer;font-size:16px}
+#menu .it:hover{background:rgba(255,255,255,.06)}
+#menu .it svg{width:28px;height:28px}
+#menu hr{border:0;border-top:1px solid var(--line);margin:6px 0}
+
+#sleep{position:absolute;inset:0;background:#000;display:none;place-items:center;text-align:center;font-family:var(--mono);color:var(--muted);z-index:99999;cursor:pointer}
+#sleep b{display:block;color:var(--teal);font-size:28px;margin-bottom:8px}
+</style>
+</head>
+<body>
+<div id="desktop">
+  <div id="icons"></div>
+  <div id="brand"><b>huzafaOS</b><span>AI/ML Engineer · Islamabad</span></div>
+</div>
+<div id="menu"></div>
+<div id="taskbar">
+  <button id="start">◆ start</button>
+  <div id="tasks"></div>
+  <div id="tray"><b id="clock"></b><br><span id="date"></span></div>
+</div>
+<div id="sleep"><div><b>huzafaOS is asleep</b>click anywhere to wake</div></div>
+
+<script>
+// ---------------------------------------------------------------- data (from CV)
+const ME = {
+  name: "Muhammad Huzafa",
+  title: "AI/ML Engineer | Agentic AI and Computer Vision",
+  location: "Islamabad, Pakistan",
+  email: "huzafa117@gmail.com",
+  github: "https://github.com/kelo-ai",
+  linkedin: "https://www.linkedin.com/in/muhammad-huzafa-magri",
+  about: "BS Artificial Intelligence student at CUST Islamabad (7th semester, graduating 2027). I turn AI into things people actually use: agentic systems that check security fixes, computer-vision attendance that catches proxies, and document AI that cuts hours of manual estimation.",
+  interests: ["AI agents", "Computer vision", "Building products", "Geopolitics", "Gaming"],
+};
+
+const EDUCATION = [
+  { what: "BS Artificial Intelligence", where: "Capital University of Science and Technology (CUST)", when: "2023 – 2027" },
+  { what: "HSSC and SSC", where: "The City School", when: "" },
+];
+
+const EXPERIENCE = [
+  { role: "AI Intern", org: "Virtual IP", when: "Present",
+    pts: ["Building the company's AI system for BOQs and estimation documents."] },
+  { role: "Final Year Project: PatchSentinel", org: "with Khive", when: "Present",
+    pts: ["An agentic AI system that checks whether Python security fixes are complete.",
+          "Rule-based static tier first, LLM agent as fallback."] },
+  { role: "Intern", org: "EIOTAI", when: "Aug 2026 – Present",
+    pts: ["Clinix AI: Flutter, two FastAPI services, Supabase Postgres, RxNorm drug checks.",
+          "Public Speaking Confidence Analyzer: cloud (Deepgram + Gemini) and offline (Whisper + OpenCV + Gemma) pipelines.",
+          "MTG multi-agent strategy system.",
+          "ARC puzzle solver."],
+    links: [["mtg-strategy-agent", "https://github.com/kelo-ai/mtg-strategy-agent"]] },
+  { role: "Intern", org: "Software Productivity Strategists (SPS)", when: "Apr 2026 – Sep 2026",
+    pts: ["SPS Document Classifier: Node.js/Express, Tesseract.js OCR, AWS S3, Milvus vector search, Groq LLM RAG classification."],
+    links: [["Document-Classifier-LVA-records", "https://github.com/kelo-ai/Document-Classifier-LVA-records"]] },
+  { role: "AI/ML Engineering Intern", org: "DevelopersHub Corporation", when: "Apr 2026 – Jun 2026",
+    pts: ["6-week program: EDA, stock price prediction, heart disease classification."],
+    links: [["ML-tasks", "https://github.com/kelo-ai/ML-tasks"]] },
+  { role: "Volunteer Intern", org: "Al-Khidmat Foundation, Multan", when: "Aug – Sep 2024", pts: [] },
+];
+
+const PROJECTS = [
+  { name: "PatchSentinel", tag: "Agentic AI · Security", repo: null,
+    desc: "Agentic AI security-fix completeness checker. It checks whether a Python security fix is complete: a rule-based static tier runs first, with an LLM agent as the fallback.",
+    note: "Final Year Project, built with Khive." },
+  { name: "Clinix AI", tag: "Healthcare · Mobile", repo: "https://github.com/kelo-ai/clinical-assistant-app",
+    desc: "Clinical assistant with diarized transcription, SOAP notes and polypharmacy detection.",
+    stack: ["Flutter", "FastAPI ×2", "Supabase Postgres", "RxNorm"] },
+  { name: "Graph AI Tax Compliance System", tag: "Graph ML · Hackathon", repo: null,
+    desc: "Knowledge graph + GNN anomaly detection across 5 government registries.",
+    note: "Top placement among 198 teams." },
+  { name: "Face Recognition Proxy Detection", tag: "Computer Vision", repo: "https://github.com/kelo-ai/ATTANDANCE-AND-PROXY-ELIMENTATION",
+    desc: "Computer-vision attendance that catches proxies.",
+    stack: ["DeepFace / FaceNet", "Flask", "MySQL"] },
+  { name: "Public Speaking Confidence Analyzer", tag: "Speech · Vision", repo: null,
+    desc: "Dual cloud/offline pipeline for analysing a speaker's confidence.",
+    stack: ["Cloud: Deepgram + Gemini", "Offline: Whisper + OpenCV + Gemma"] },
+  { name: "NewsMind", tag: "NLP", repo: null,
+    desc: "News classifier built from a BiLSTM, a frozen BERT encoder and attention, with a Streamlit dashboard.",
+    stack: ["BiLSTM", "BERT (frozen)", "Attention", "Streamlit"] },
+  { name: "RAG Chatbot", tag: "LLMs · RAG", repo: null,
+    desc: "Retrieval-augmented chatbot.",
+    stack: ["LangChain LCEL", "FAISS", "Streamlit"] },
+  { name: "MediFact AI", tag: "Healthcare · Hackathon", repo: "https://github.com/kelo-ai/medifact-ai",
+    desc: "Hackathon patient-records app." },
+  { name: "ReelKB", tag: "Browser extension", repo: null,
+    desc: "Browser extension that saves reels into a searchable knowledge base." },
+  { name: "Trust Laundering / Cryptographic Context Injection", tag: "Research", repo: null,
+    desc: "Research paper proposal on LLM agent security." },
+];
+
+const SKILLS = [
+  ["Languages", ["Python", "Dart", "JavaScript", "SQL"]],
+  ["ML / DL", ["NumPy", "Pandas", "Scikit-learn", "PyTorch", "TensorFlow", "HuggingFace Transformers"]],
+  ["Computer Vision", ["OpenCV", "DeepFace/FaceNet", "Whisper"]],
+  ["Agentic AI & LLMs", ["LangGraph", "LangChain", "RAG", "MCP", "A2A", "Anthropic SDK", "Gemini", "Prompt engineering"]],
+  ["AI-assisted development", ["Claude Code", "agentic coding", "custom skills", "MCP servers", "subagents", "hooks"]],
+  ["Backend & data", ["FastAPI", "Flask", "Node.js/Express", "MySQL", "Supabase/Postgres", "Milvus", "FAISS"]],
+  ["Apps & tools", ["Flutter", "Git/GitHub", "VS Code", "Jupyter", "Render", "AWS S3"]],
+];
+
+// ---------------------------------------------------------------- icons
+const ICON = {
+  about: `<svg viewBox="0 0 52 52"><path d="M10 4h22l10 10v34H10z" fill="#e6e9f2"/><path d="M32 4v10h10" fill="#c3c9da"/><circle cx="26" cy="24" r="6" fill="#2dd4bf"/><path d="M15 40c2-7 7-9 11-9s9 2 11 9z" fill="#2dd4bf"/></svg>`,
+  work: `<svg viewBox="0 0 52 52"><rect x="5" y="14" width="42" height="30" rx="5" fill="#fbbf24"/><path d="M19 14v-4a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v4" fill="none" stroke="#fbbf24" stroke-width="4"/><rect x="5" y="24" width="42" height="4" fill="#b7860f"/><rect x="22" y="22" width="8" height="8" rx="2" fill="#0b1020"/></svg>`,
+  projects: `<svg viewBox="0 0 52 52"><path d="M4 10h16l5 6h23v28H4z" fill="#d99a10"/><rect x="4" y="18" width="44" height="28" rx="4" fill="#fbbf24"/><path d="M18 28l-5 5 5 5M34 28l5 5-5 5M28 26l-4 14" stroke="#0b1020" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`,
+  skills: `<svg viewBox="0 0 52 52"><rect x="4" y="4" width="44" height="44" rx="11" fill="#f472b6"/><path d="M15 34l7-16 7 16M17.5 29h9M34 18v16" stroke="#0b1020" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  edu: `<svg viewBox="0 0 52 52"><path d="M26 8L2 20l24 12 24-12z" fill="#a78bfa"/><path d="M12 26v10c0 4 7 8 14 8s14-4 14-8V26l-14 7z" fill="#8b6fe8"/><path d="M46 21v14" stroke="#a78bfa" stroke-width="3"/><circle cx="46" cy="37" r="3" fill="#a78bfa"/></svg>`,
+  terminal: `<svg viewBox="0 0 52 52"><rect x="3" y="7" width="46" height="38" rx="7" fill="#070b16" stroke="#2a3550" stroke-width="2"/><path d="M12 20l7 6-7 6" stroke="#2dd4bf" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 33h14" stroke="#2dd4bf" stroke-width="3.5" stroke-linecap="round"/></svg>`,
+  contact: `<svg viewBox="0 0 52 52"><rect x="4" y="10" width="44" height="32" rx="6" fill="#4ade80"/><path d="M6 14l20 15 20-15" stroke="#0b1020" stroke-width="3.5" fill="none" stroke-linejoin="round"/></svg>`,
+  info: `<svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="22" fill="#2dd4bf"/><rect x="23" y="22" width="6" height="16" rx="3" fill="#0b1020"/><circle cx="26" cy="15" r="3.5" fill="#0b1020"/></svg>`,
+};
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const chips = a => `<div class="chips">${a.map(x => `<span class="chip">${esc(x)}</span>`).join("")}</div>`;
+const ext = (href, label) => `<a class="btn" href="${href}" target="_blank" rel="noopener">${label} ↗</a>`;
+
+// ---------------------------------------------------------------- apps
+const APPS = {
+  about: { title: "about_me.txt", icon: "about", c: "var(--teal)", w: 760, h: 620, render: () => `
+    <div class="row"><div class="avatar">MH</div><div>
+      <h1>${esc(ME.name)}</h1>
+      <div class="mono" style="color:var(--teal)">${esc(ME.title)}</div>
+      <div class="muted mono" style="font-size:14px">📍 ${esc(ME.location)}</div></div></div>
+    <h2>about</h2><p>${esc(ME.about)}</p>
+    <h2>interests</h2>${chips(ME.interests)}
+    <h2>explore</h2>
+    <div class="chips">
+      <a class="btn" data-open="experience">💼 Experience</a>
+      <a class="btn" data-open="projects">📁 Projects</a>
+      <a class="btn" data-open="skills">⚡ Skills</a>
+      <a class="btn" data-open="terminal">&gt;_ Terminal</a>
+    </div>` },
+
+  experience: { title: "experience.log", icon: "work", c: "var(--amber)", w: 820, h: 700, render: () =>
+    `<h1>Experience</h1><p class="muted">Newest first.</p>` +
+    EXPERIENCE.map(x => `<div class="card"><span class="when">${esc(x.when)}</span>
+      <h3>${esc(x.role)}</h3><div class="muted mono" style="font-size:14px;margin-bottom:8px">${esc(x.org)}</div>
+      ${x.pts.map(p => `<p style="margin:4px 0">› ${esc(p)}</p>`).join("")}
+      ${(x.links || []).map(([l, h]) => `<a class="mono" style="font-size:14px" href="${h}" target="_blank" rel="noopener">github/${esc(l)} ↗</a>`).join(" ")}
+    </div>`).join("") },
+
+  projects: { title: "~/projects", icon: "projects", c: "var(--amber)", w: 960, h: 680, render: () => `
+    <div class="split"><div class="list" id="plist">${PROJECTS.map((p, i) =>
+      `<div data-p="${i}" class="${i ? "" : "on"}">${esc(p.name)}<small>${esc(p.tag)}</small></div>`).join("")}</div>
+    <div class="detail" id="pdetail"></div></div>`,
+    after: w => {
+      const show = i => {
+        const p = PROJECTS[i];
+        w.querySelectorAll("#plist div").forEach(d => d.classList.toggle("on", +d.dataset.p === i));
+        w.querySelector("#pdetail").innerHTML = `
+          <div class="mono muted" style="font-size:14px">${esc(p.tag)}</div>
+          <h1 style="margin-bottom:14px">${esc(p.name)}</h1>
+          <p style="font-size:19px">${esc(p.desc)}</p>
+          ${p.note ? `<p style="color:var(--amber)">★ ${esc(p.note)}</p>` : ""}
+          ${p.stack ? `<h2 style="--c:var(--amber)">stack</h2>${chips(p.stack)}` : ""}
+          <div style="margin-top:26px">${p.repo ? ext(p.repo, "View on GitHub") : `<span class="muted mono" style="font-size:14px">no public repo</span>`}</div>`;
+      };
+      w.querySelector("#plist").addEventListener("click", e => { const d = e.target.closest("[data-p]"); if (d) show(+d.dataset.p); });
+      show(0);
+    } },
+
+  skills: { title: "skills.exe", icon: "skills", c: "var(--pink)", w: 880, h: 640, render: () =>
+    `<h1>Tech stack</h1><div class="grid2">` +
+    SKILLS.map(([k, v]) => `<div><h2 style="--c:var(--pink)">${esc(k)}</h2>${chips(v)}</div>`).join("") + `</div>` },
+
+  education: { title: "education.pdf", icon: "edu", c: "var(--violet)", w: 700, h: 420, render: () =>
+    `<h1>Education</h1>` + EDUCATION.map(x => `<div class="card"><span class="when">${esc(x.when)}</span>
+      <h3>${esc(x.what)}</h3><div class="muted">${esc(x.where)}</div></div>`).join("") },
+
+  contact: { title: "contact.lnk", icon: "contact", c: "var(--green)", w: 640, h: 440, render: () => `
+    <h1>Say hi 👋</h1><p>Want to talk AI agents, computer vision or a project? Reach me here.</p>
+    <div style="display:grid;gap:12px;margin-top:20px">
+      <a class="btn" href="mailto:${ME.email}">✉ ${esc(ME.email)}</a>
+      ${ext(ME.linkedin, "in&nbsp; linkedin.com/in/muhammad-huzafa-magri")}
+      ${ext(ME.github, "⌥&nbsp; github.com/kelo-ai")}
+    </div>` },
+
+  terminal: { title: "huzafa@os: ~", icon: "terminal", c: "var(--teal)", w: 820, h: 540, render: () =>
+    `<div class="term"><div class="out"></div><div><span class="p">huzafa@os</span>:<span style="color:var(--violet)">~</span>$ <input spellcheck="false" autocomplete="off"></div></div>`,
+    after: w => terminal(w) },
+
+  sysinfo: { title: "about huzafaOS", icon: "info", c: "var(--teal)", w: 620, h: 420, menuOnly: true, render: () => `
+    <h1>huzafaOS</h1><p class="muted mono">the portfolio of ${esc(ME.name)}</p>
+    <p>The 3D room around this screen is adapted from Henry Heffernan's open-source
+      <a href="https://github.com/henryjeff/portfolio-website" target="_blank" rel="noopener">portfolio-website</a>
+      (MIT License). The desktop you are using now was written for this site.</p>
+    <p class="muted" style="font-size:14px">Copyright (c) 2024 Henry Heffernan, MIT License, for the 3D room.</p>` },
+};
+
+// ---------------------------------------------------------------- terminal
+function terminal(w) {
+  const out = w.querySelector(".out"), input = w.querySelector("input"), box = w.querySelector(".term");
+  const hist = []; let hi = 0;
+  const print = (html, cls = "") => { const d = document.createElement("pre"); d.className = cls; d.innerHTML = html; out.appendChild(d); box.scrollTop = box.scrollHeight; };
+  const CMDS = {
+    help: () => print(`available commands:
+  <span class="ok">whoami</span>       who is this?
+  <span class="ok">about</span>        the short version
+  <span class="ok">experience</span>   where I've worked
+  <span class="ok">projects</span>     things I've built
+  <span class="ok">skills</span>       tech stack
+  <span class="ok">education</span>    where I study
+  <span class="ok">interests</span>    off the clock
+  <span class="ok">contact</span>      get in touch
+  <span class="ok">neofetch</span>     system info
+  <span class="ok">open</span> &lt;app&gt;   about | experience | projects | skills | education | contact
+  <span class="ok">clear</span>        clear the screen`),
+    whoami: () => print(`${esc(ME.name)} — ${esc(ME.title)}`),
+    about: () => print(esc(ME.about)),
+    experience: () => print(EXPERIENCE.map(x => `<span class="warn">${esc(x.when.padEnd(20))}</span> ${esc(x.role)}, ${esc(x.org)}`).join("\n")),
+    projects: () => print(PROJECTS.map(p => `<span class="warn">›</span> ${esc(p.name.padEnd(34))} <span class="muted">${esc(p.tag)}</span>`).join("\n") + `\n\ntype <span class="ok">open projects</span> for details`),
+    skills: () => print(SKILLS.map(([k, v]) => `<span class="ok">${esc(k.padEnd(24))}</span>${esc(v.join(", "))}`).join("\n")),
+    education: () => print(EDUCATION.map(x => `${esc(x.what)}, ${esc(x.where)} ${esc(x.when)}`).join("\n")),
+    interests: () => print(esc(ME.interests.join(" · "))),
+    contact: () => print(`email     <a href="mailto:${ME.email}">${ME.email}</a>
+linkedin  <a href="${ME.linkedin}" target="_blank" rel="noopener">${ME.linkedin}</a>
+github    <a href="${ME.github}" target="_blank" rel="noopener">${ME.github}</a>`),
+    neofetch: () => print(`<span class="p">   ◆◆◆◆◆◆      </span><span class="ok">huzafa</span>@<span class="ok">os</span>
+<span class="p">  ◆◆    ◆◆     </span>-----------------
+<span class="p"> ◆◆  ◆◆  ◆◆    </span><span class="warn">OS</span>        huzafaOS
+<span class="p"> ◆◆  ◆◆  ◆◆    </span><span class="warn">Host</span>      ${esc(ME.location)}
+<span class="p">  ◆◆    ◆◆     </span><span class="warn">Role</span>      ${esc(ME.title)}
+<span class="p">   ◆◆◆◆◆◆      </span><span class="warn">Study</span>     BS AI, CUST (2023 – 2027)
+                <span class="warn">Shell</span>     python, dart, javascript, sql`),
+    open: a => { if (APPS[a]) { openApp(a); print(`opening ${esc(a)}…`, "ok"); } else print(`open: no such app: ${esc(a || "")}`, "err"); },
+    clear: () => { out.innerHTML = ""; },
+    sudo: () => print("nice try 🙂", "warn"),
+    exit: () => closeApp("terminal"),
+  };
+  print(`huzafaOS terminal. type <span class="ok">help</span> to see what I can do.\n`);
+  input.addEventListener("keydown", e => {
+    if (e.key === "Enter") {
+      const raw = input.value.trim(); input.value = "";
+      print(`<span class="p">huzafa@os</span>:<span style="color:var(--violet)">~</span>$ ${esc(raw)}`);
+      if (!raw) return;
+      hist.push(raw); hi = hist.length;
+      const [cmd, ...args] = raw.split(/\s+/);
+      (CMDS[cmd.toLowerCase()] || (() => print(`command not found: ${esc(cmd)}. try <span class="ok">help</span>`, "err")))(args.join(" ").toLowerCase());
+    } else if (e.key === "ArrowUp" && hi > 0) { input.value = hist[--hi]; e.preventDefault(); }
+    else if (e.key === "ArrowDown") { hi = Math.min(hist.length, hi + 1); input.value = hist[hi] || ""; }
+  });
+  box.addEventListener("mouseup", () => { if (!getSelection().toString()) input.focus(); });
+  setTimeout(() => input.focus(), 50);
+}
+
+// ---------------------------------------------------------------- window manager
+const desk = document.getElementById("desktop"), tasks = document.getElementById("tasks");
+const open = {}; let z = 10, cascade = 0;
+
+function focusApp(id) {
+  for (const k in open) { open[k].win.classList.toggle("focus", k === id); open[k].task.classList.toggle("focus", k === id); }
+  if (open[id]) { open[id].win.style.zIndex = ++z; open[id].win.classList.remove("min"); }
+}
+
+function openApp(id) {
+  if (open[id]) return focusApp(id);
+  const a = APPS[id], W = desk.clientWidth, H = desk.clientHeight;
+  const w = Math.min(a.w, W - 40), h = Math.min(a.h, H - 40);
+  const win = document.createElement("div");
+  win.className = "win"; win.style.setProperty("--c", a.c);
+  win.style.width = w + "px"; win.style.height = h + "px";
+  win.style.left = Math.max(20, Math.min(W - w - 20, 150 + cascade * 34)) + "px";
+  win.style.top = Math.max(16, Math.min(H - h - 16, 24 + cascade * 30)) + "px";
+  cascade = (cascade + 1) % 6;
+  win.innerHTML = `<div class="tb"><div class="dots"><i title="close"></i><i title="minimise"></i><i title="maximise"></i></div><div class="t">${a.title}</div></div><div class="body">${a.render()}</div>`;
+  desk.appendChild(win);
+  const [bClose, bMin, bMax] = win.querySelectorAll(".dots i");
+  bClose.onclick = () => closeApp(id);
+  bMin.onclick = () => { win.classList.add("min"); task.classList.remove("focus"); };
+  bMax.onclick = () => win.classList.toggle("max");
+  win.addEventListener("pointerdown", () => focusApp(id));
+  win.addEventListener("click", e => { const o = e.target.closest("[data-open]"); if (o) openApp(o.dataset.open); });
+  drag(win, win.querySelector(".tb"));
+
+  const task = document.createElement("button");
+  task.className = "task"; task.style.setProperty("--c", a.c);
+  task.innerHTML = ICON[a.icon] + `<span>${a.title}</span>`;
+  task.onclick = () => (task.classList.contains("focus") && !win.classList.contains("min"))
+    ? (win.classList.add("min"), task.classList.remove("focus")) : focusApp(id);
+  tasks.appendChild(task);
+
+  open[id] = { win, task };
+  a.after && a.after(win);
+  focusApp(id);
+}
+
+function closeApp(id) { if (!open[id]) return; open[id].win.remove(); open[id].task.remove(); delete open[id]; }
+
+function drag(win, handle) {
+  handle.addEventListener("pointerdown", e => {
+    if (e.target.closest(".dots") || win.classList.contains("max")) return;
+    const sx = e.clientX - win.offsetLeft, sy = e.clientY - win.offsetTop;
+    const move = ev => {
+      win.style.left = Math.max(-win.offsetWidth + 120, Math.min(desk.clientWidth - 120, ev.clientX - sx)) + "px";
+      win.style.top = Math.max(0, Math.min(desk.clientHeight - 42, ev.clientY - sy)) + "px";
+    };
+    const up = () => { removeEventListener("pointermove", move); removeEventListener("pointerup", up); };
+    addEventListener("pointermove", move); addEventListener("pointerup", up);
+  });
+  handle.addEventListener("dblclick", e => { if (!e.target.closest(".dots")) win.classList.toggle("max"); });
+}
+
+// desktop icons
+const DESK = [["about", "About Me"], ["experience", "Experience"], ["projects", "Projects"], ["skills", "Skills"],
+              ["education", "Education"], ["terminal", "Terminal"], ["contact", "Contact"]];
+const iconsEl = document.getElementById("icons");
+DESK.forEach(([id, label]) => {
+  const d = document.createElement("div");
+  d.className = "icon"; d.innerHTML = ICON[APPS[id].icon] + `<span>${label}</span>`;
+  d.onclick = () => { iconsEl.querySelectorAll(".icon").forEach(x => x.classList.remove("sel")); d.classList.add("sel"); };
+  d.ondblclick = () => openApp(id);
+  // single tap opens on touch screens
+  d.addEventListener("pointerup", e => { if (e.pointerType === "touch") openApp(id); });
+  iconsEl.appendChild(d);
+});
+
+// start menu
+const menu = document.getElementById("menu"), startBtn = document.getElementById("start");
+menu.innerHTML = `<header><div class="avatar">MH</div><div><b>${esc(ME.name)}</b><div class="muted mono" style="font-size:13px">AI/ML Engineer</div></div></header>` +
+  [...DESK.map(([id, l]) => [id, l]), null, ["sysinfo", "About huzafaOS"]].map(x => x
+    ? `<div class="it" data-app="${x[0]}">${ICON[APPS[x[0]].icon]}${x[1]}</div>` : "<hr>").join("") +
+  `<hr><div class="it" data-app="sleep">⏻&nbsp;&nbsp;Sleep</div>`;
+const toggleMenu = on => { menu.classList.toggle("on", on); startBtn.classList.toggle("on", on); };
+startBtn.onclick = e => { e.stopPropagation(); toggleMenu(!menu.classList.contains("on")); };
+menu.onclick = e => {
+  const it = e.target.closest("[data-app]"); if (!it) return;
+  toggleMenu(false);
+  if (it.dataset.app === "sleep") document.getElementById("sleep").style.display = "grid";
+  else openApp(it.dataset.app);
+};
+document.getElementById("sleep").onclick = e => { e.currentTarget.style.display = "none"; };
+document.addEventListener("pointerdown", e => { if (!e.target.closest("#menu,#start")) toggleMenu(false); });
+desk.addEventListener("pointerdown", e => { if (e.target === desk) iconsEl.querySelectorAll(".icon").forEach(x => x.classList.remove("sel")); });
+
+// clock
+const tick = () => {
+  const d = new Date();
+  document.getElementById("clock").textContent = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  document.getElementById("date").textContent = d.toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" });
+};
+tick(); setInterval(tick, 10000);
+
+// ---------------------------------------------------------------- talk to the 3D room
+// The room listens for these to move the camera and play keyboard / mouse sounds.
+if (window.parent !== window) {
+  const send = (type, extra = {}) => window.parent.postMessage({ type, ...extra }, "*");
+  addEventListener("mousemove", e => send("mousemove", { clientX: e.clientX, clientY: e.clientY }));
+  addEventListener("mousedown", () => send("mousedown"));
+  addEventListener("mouseup", () => send("mouseup"));
+  addEventListener("keydown", e => send("keydown", { key: e.key }));
+  addEventListener("keyup", e => send("keyup", { key: e.key }));
+}
+
+openApp("about");
+</script>
+</body>
+</html>
